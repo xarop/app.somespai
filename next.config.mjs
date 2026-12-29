@@ -5,10 +5,13 @@ const withNextIntl = createNextIntlPlugin('./src/lib/i18n/request.ts');
 /** @type {import('next').NextConfig} */
 
 const isExport = process.env.NEXT_EXPORT === 'true';
+const isCloudflare = process.env.CLOUDFLARE_DEPLOY === 'true';
 
 const nextConfig = {
   reactStrictMode: true,
   images: {
+    // Cloudflare Workers no té /_next/image gratuït; a Vercel mantenim optimització nativa
+    unoptimized: isCloudflare,
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [
       { protocol: 'https', hostname: '**.supabase.co' },

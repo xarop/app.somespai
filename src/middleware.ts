@@ -16,6 +16,10 @@ export async function middleware(request: NextRequest) {
 
   let user = null;
 
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith('sb-') && c.name.includes('auth-token'));
+
   if (isMock) {
     user = {
       id: '00000000-0000-0000-0000-000000000001',
@@ -26,7 +30,7 @@ export async function middleware(request: NextRequest) {
       role: 'authenticated',
       created_at: new Date().toISOString(),
     } as any;
-  } else {
+  } else if (hasAuthCookie) {
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,

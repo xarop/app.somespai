@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "app-somespai",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2025-03-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "app-somespai"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+  // Quan el domini somespai.net estigui gestionat per Cloudflare DNS,
+  // descomenta aquest bloc per servir directament des de app.somespai.net:
+  // "routes": [
+  //   { "pattern": "app.somespai.net", "custom_domain": true }
+  // ]
+}

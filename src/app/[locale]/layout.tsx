@@ -4,7 +4,6 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, setRequestLocale } from 'next-intl/server';
 import { Recursive } from 'next/font/google';
 import Script from 'next/script';
-import { Analytics } from '@vercel/analytics/next';
 import { routing } from '@/lib/i18n/routing';
 import { isMockEnabled } from '@/lib/supabase/server';
 
@@ -60,7 +59,6 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
           <MockupBanner />
           {children}
         </NextIntlClientProvider>
-        <Analytics />
       </body>
     </html>
   );
