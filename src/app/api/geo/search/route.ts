@@ -10,8 +10,6 @@ import { createClient } from '@/lib/supabase/server';
  * Returns the lat, lng and formatted address.
  */
 
-export const runtime = 'edge';
-
 export async function POST(request: Request) {
   const supabase = await createClient();
   const {

@@ -16,10 +16,8 @@
   ],
   "observability": {
     "enabled": true
-  }
-  // Quan el domini somespai.net estigui gestionat per Cloudflare DNS,
-  // descomenta aquest bloc per servir directament des de app.somespai.net:
-  // "routes": [
-  //   { "pattern": "app.somespai.net", "custom_domain": true }
-  // ]
+  },
+  "routes": [
+    { "pattern": "somespai.app", "custom_domain": true }
+  ]
 }
