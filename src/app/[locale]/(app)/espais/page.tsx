@@ -4,7 +4,7 @@ import { PageNav } from '@/components/ui/page-nav';
 import { getAllActiveSpaces } from '@/lib/supabase/spaces-seo';
 import { EspaisClient } from './espais-client';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;

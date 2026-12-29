@@ -8,6 +8,8 @@ interface Props {
   params: Promise<{ locale: string; city: string }>;
 }
 
+export const revalidate = 300;
+
 export async function generateStaticParams() {
   const cities = await getDistinctCities();
   return cities.map((city) => ({ city: city.toLowerCase() }));

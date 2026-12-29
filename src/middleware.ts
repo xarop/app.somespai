@@ -78,6 +78,22 @@ export async function middleware(request: NextRequest) {
   supabaseResponse.cookies.getAll().forEach(c =>
     intlResponse.cookies.set(c.name, c.value)
   );
+
+  // Cache public anonymous GET/HEAD responses at the edge CDN to stay well
+  // within Cloudflare Workers CPU limits.
+  const isPrivatePath =
+    /\/(admin|perfil|publica|editar)(\/|$)/.test(request.nextUrl.pathname);
+  if (
+    !hasAuthCookie &&
+    !isPrivatePath &&
+    (request.method === 'GET' || request.method === 'HEAD')
+  ) {
+    intlResponse.headers.set(
+      'Cache-Control',
+      'public, s-maxage=300, stale-while-revalidate=86400'
+    );
+  }
+
   return intlResponse;
 }
 
