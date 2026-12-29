@@ -5,7 +5,7 @@
 Desenvolupat per [xarop.com](https://xarop.com) amb ajuda de la IA. Les contribucions són benvingudes: llegeix el protocol a [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 
 
-**Demo:** https://app.somespai.net/
+**Demo:** https://somespai.app/ (Cloudflare Workers) · https://app.somespai.net/ (Vercel)
 
 **Filosofia**: minimalisme radical, geolocalització, acord econòmic extern, mòbil-first.
 
@@ -113,14 +113,25 @@ Català és el locale per defecte. Prova també `/es` i `/en`.
 
 Aquest repositori manté dues marques diferents mitjançant branques separades que apunten al mateix backend Supabase:
 
-1. **Somespai** (`app.somespai.net`): Es desplega automàticament des de la branca `main`.
+1. **Somespai — Cloudflare Workers** (`somespai.app`): Es desplega automàticament des de la branca `cloudflare-deploy` amb GitHub Actions (`.github/workflows/deploy-cloudflare.yml` + OpenNext).
+   - Worker: `app-somespai` (`wrangler.jsonc`)
+   - Secrets necessaris a GitHub Actions: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+2. **Somespai — Vercel** (`app.somespai.net`): Es desplega automàticament des de la branca `main`.
    - Vercel: [app-somespai](https://vercel.com/xarops-projects/app-somespai)
-2. **CoSlot** (`coslot.space`): Es desplega automàticament des de la branca `coslot` (anglès forçat, termes "slot").
+3. **CoSlot** (`coslot.space`): Es desplega automàticament des de la branca `coslot` (anglès forçat, termes "slot").
    - Vercel: [app-coslot](https://vercel.com/xarops-projects/app-coslot)
 
 ### Com treballar-hi i desplegar
 
-**Per actualitzar Somespai:**
+**Per actualitzar Somespai a Cloudflare (`somespai.app`):**
+```bash
+git checkout cloudflare-deploy
+git add .
+git commit -m "canvis per somespai"
+git push origin cloudflare-deploy
+```
+
+**Per actualitzar Somespai a Vercel (`app.somespai.net`):**
 ```bash
 git checkout main
 git add .

@@ -5,6 +5,17 @@ Tots els canvis notables d'aquest projecte es documenten en aquest fitxer.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.1.0/)
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [Unreleased]
+
+### Added
+- Desplegament a **Cloudflare Workers** amb OpenNext al domini propi **`https://somespai.app`** (`wrangler.jsonc`).
+- Desplegament continu amb GitHub Actions (`.github/workflows/deploy-cloudflare.yml`) en fer push a `cloudflare-deploy`, amb Node 22, Bun i variables persistents de Supabase.
+
+### Fixed
+- `sitemap.xml` ara és *host-aware* (deriva la URL base del `host` de la petició en lloc de tenir `app.somespai.net` fixat), inclou `/ciutats` i codifica els slugs de ciutats.
+- `createSeoClient()` a `src/lib/supabase/spaces-seo.ts` fa *fallback* a `NEXT_PUBLIC_SUPABASE_ANON_KEY` quan no hi ha `SUPABASE_SERVICE_ROLE_KEY`, evitant errors 404 a `/[city]`, `/[city]/[type]` i `/ciutats`.
+- Eliminat `export const runtime = 'edge'` de `api/geo/reverse` i `api/geo/search` per compatibilitat amb OpenNext a Cloudflare.
+
 ## [0.6.0] — 2026-06-09
 
 ### Added

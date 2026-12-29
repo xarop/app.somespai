@@ -98,14 +98,25 @@ bun dev
 
 This repository maintains two different brands through separate branches pointing to the same Supabase backend:
 
-1. **Somespai** (`app.somespai.net`): Automatically deployed from the `main` branch.
+1. **Somespai — Cloudflare Workers** (`somespai.app`): Automatically deployed from the `cloudflare-deploy` branch via GitHub Actions (`.github/workflows/deploy-cloudflare.yml` + OpenNext).
+   - Worker: `app-somespai` (`wrangler.jsonc`)
+   - Required GitHub Actions secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+2. **Somespai — Vercel** (`app.somespai.net`): Automatically deployed from the `main` branch.
    - Vercel: [app-somespai](https://vercel.com/xarops-projects/app-somespai)
-2. **CoSlot** (`coslot.space`): Automatically deployed from the `coslot` branch (forced English, "slot" terms).
+3. **CoSlot** (`coslot.space`): Automatically deployed from the `coslot` branch (forced English, "slot" terms).
    - Vercel: [app-coslot](https://vercel.com/xarops-projects/app-coslot)
 
 ### Workflow and Deployment
 
-**To update Somespai:**
+**To update Somespai on Cloudflare (`somespai.app`):**
+```bash
+git checkout cloudflare-deploy
+git add .
+git commit -m "changes for somespai"
+git push origin cloudflare-deploy
+```
+
+**To update Somespai on Vercel (`app.somespai.net`):**
 ```bash
 git checkout main
 git add .
