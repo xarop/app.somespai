@@ -2,6 +2,7 @@ import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { type NextRequest, NextResponse } from 'next/server';
 import createIntlMiddleware from 'next-intl/middleware';
 import { routing } from './lib/i18n/routing';
+import { isCanonicalHost } from './lib/seo/site';
 
 const intlMiddleware = createIntlMiddleware(routing);
 
@@ -74,6 +75,15 @@ export async function middleware(request: NextRequest) {
   supabaseResponse.cookies.getAll().forEach(c =>
     intlResponse.cookies.set(c.name, c.value)
   );
+
+  // Only allow indexing on the canonical domain (somespai.app).
+  // Any other host (e.g. app.somespai.net, preview URLs) gets noindex, nofollow.
+  const requestHost =
+    request.headers.get('x-forwarded-host') || request.headers.get('host');
+  if (!isCanonicalHost(requestHost)) {
+    intlResponse.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
+
   return intlResponse;
 }
 

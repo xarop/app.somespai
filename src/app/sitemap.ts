@@ -5,19 +5,26 @@ import {
   getAllSlugsPublic,
 } from "@/lib/supabase/spaces-seo";
 import { TYPE_TO_SLUG_BY_LOCALE } from "@/lib/seo/type-slugs";
+import { CANONICAL_URL } from "@/lib/seo/site";
 import type { SpaceType } from "@/lib/schemas/space";
 
-const BASE = "https://app.somespai.net";
 const LOCALES = ["ca", "es", "en"] as const;
 
-export const dynamic = 'force-dynamic'; // Force generating fresh sitemap
+export const dynamic = 'force-dynamic'; // always generate fresh sitemap
 
-function u(path: string, locale: string): string {
-  const prefix = locale === "ca" ? "" : `/${locale}`;
-  return `${BASE}${prefix}${path}`;
+function encodePathSegment(segment: string): string {
+  return encodeURIComponent(segment);
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // Always emit canonical somespai.app URLs regardless of request host.
+  const base = CANONICAL_URL;
+
+  const u = (path: string, locale: string): string => {
+    const prefix = locale === "ca" ? "" : `/${locale}`;
+    return `${base}${prefix}${path}`;
+  };
+
   const [cities, pairs, slugs] = await Promise.all([
     getDistinctCities(),
     getDistinctCityTypePairs(),
@@ -39,6 +46,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     });
     entries.push({
+      url: u("/ciutats", locale),
+      changeFrequency: "daily",
+      priority: 0.8,
+    });
+    entries.push({
       url: u("/ajuda", locale),
       changeFrequency: "monthly",
       priority: 0.5,
@@ -54,7 +66,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const slug of slugs) {
     for (const locale of LOCALES) {
       entries.push({
-        url: u(`/espai/${slug}`, locale),
+        url: u(`/espai/${encodePathSegment(slug)}`, locale),
         changeFrequency: "weekly",
         priority: 0.8,
       });
@@ -63,7 +75,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // City pages
   for (const city of cities) {
-    const citySlug = city.toLowerCase();
+    const citySlug = encodePathSegment(city.toLowerCase());
     for (const locale of LOCALES) {
       entries.push({
         url: u(`/${citySlug}`, locale),
@@ -75,7 +87,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // City+type pages
   for (const { city, type } of pairs) {
-    const citySlug = city.toLowerCase();
+    const citySlug = encodePathSegment(city.toLowerCase());
     for (const locale of LOCALES) {
       const typeSlug = TYPE_TO_SLUG_BY_LOCALE[locale]?.[type as SpaceType];
       if (!typeSlug) continue;

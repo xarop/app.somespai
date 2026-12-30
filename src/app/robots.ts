@@ -1,22 +1,30 @@
 import type { MetadataRoute } from 'next';
 import { headers } from 'next/headers';
+import { CANONICAL_HOST, CANONICAL_URL, isCanonicalHost } from '@/lib/seo/site';
 
 export const dynamic = 'force-dynamic'; // host-aware, must run per request
 
-const FALLBACK_HOST = 'app.somespai.net';
-
 export default async function robots(): Promise<MetadataRoute.Robots> {
-  // Derive the base URL from the request host so robots.txt is correct on
-  // every domain this codebase serves (Somespai, CoSlot, previews…).
-  let host = FALLBACK_HOST;
+  // Only allow indexing on the canonical domain (somespai.app).
+  // Any other host (e.g. app.somespai.net, previews) is disallowed.
+  let host = CANONICAL_HOST;
   try {
     const h = await headers();
-    host = h.get('host') || FALLBACK_HOST;
+    host = h.get('x-forwarded-host') || h.get('host') || CANONICAL_HOST;
   } catch {
     /* static-generation context — fall back to the canonical host */
   }
-  const proto = host.startsWith('localhost') || host.startsWith('127.') ? 'http' : 'https';
-  const base = `${proto}://${host}`;
+
+  if (!isCanonicalHost(host)) {
+    return {
+      rules: [
+        {
+          userAgent: '*',
+          disallow: '/',
+        },
+      ],
+    };
+  }
 
   return {
     rules: [
@@ -28,7 +36,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
         disallow: ['/api/', '/*/api/', '/admin', '/*/admin'],
       },
     ],
-    sitemap: `${base}/sitemap.xml`,
-    host: base,
+    sitemap: `${CANONICAL_URL}/sitemap.xml`,
+    host: CANONICAL_URL,
   };
 }
