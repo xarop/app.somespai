@@ -719,6 +719,23 @@ function UsersTab({ onCountChange, mainAdminEmail, onViewUserSpaces }: { onCount
 
 /* ── Messages tab ────────────────────────────────────────────────────────── */
 
+function splitSubjectAndBody(raw: string): { subject: string; body: string } {
+  const normalized = raw.trim();
+  const sepIdx = normalized.indexOf('\n\n');
+  if (sepIdx > 0 && sepIdx <= 180) {
+    const firstLine = normalized.slice(0, sepIdx).trim();
+    if (!firstLine.includes('\n')) {
+      return { subject: firstLine, body: normalized.slice(sepIdx + 2).trim() };
+    }
+  }
+  const firstSentence = normalized.split('\n')[0].trim();
+  const subject =
+    firstSentence.length > 90
+      ? `${firstSentence.slice(0, 87).trimEnd()}…`
+      : firstSentence || '(Sense assumpte)';
+  return { subject, body: normalized };
+}
+
 function MessagesTab({ onCountChange }: { onCountChange?: (counts: { unread: number; total: number }) => void }) {
   const t = useTranslations('admin');
   const [messages, setMessages] = useState<ContactMessage[]>([]);
@@ -726,6 +743,8 @@ function MessagesTab({ onCountChange }: { onCountChange?: (counts: { unread: num
   const [error, setError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copiedAll, setCopiedAll] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
 
@@ -771,11 +790,46 @@ function MessagesTab({ onCountChange }: { onCountChange?: (counts: { unread: num
   }
 
   const TYPE_LABELS: Record<string, string> = {
+    space: 'Contactar espai',
     bug: t('typeBug'),
     suggestion: t('typeSuggestion'),
     question: t('typeQuestion'),
     other: t('typeOther'),
   };
+
+  function formatMessageForCopy(msg: ContactMessage): string {
+    const { subject, body } = splitSubjectAndBody(msg.message);
+    return [
+      `### ${subject}`,
+      `- **De:** ${msg.name} <${msg.email}>`,
+      `- **Motiu:** ${TYPE_LABELS[msg.type] ?? msg.type}`,
+      `- **Data:** ${formatDate(msg.createdAt)}`,
+      `- **Estat:** ${msg.read ? 'Llegit' : 'No llegit'}`,
+      '',
+      body,
+    ].join('\n');
+  }
+
+  async function handleCopyMessage(msg: ContactMessage) {
+    try {
+      await navigator.clipboard.writeText(formatMessageForCopy(msg));
+      setCopiedId(msg.id);
+      setTimeout(() => setCopiedId(prev => prev === msg.id ? null : prev), 2000);
+    } catch {
+      /* ignore clipboard error */
+    }
+  }
+
+  async function handleCopyAll() {
+    try {
+      const text = messages.map(formatMessageForCopy).join('\n\n---\n\n');
+      await navigator.clipboard.writeText(text);
+      setCopiedAll(true);
+      setTimeout(() => setCopiedAll(false), 2000);
+    } catch {
+      /* ignore clipboard error */
+    }
+  }
 
   if (loading && messages.length === 0) return <p className="admin-empty">Carregant missatges…</p>;
   if (error) return (
@@ -801,61 +855,89 @@ function MessagesTab({ onCountChange }: { onCountChange?: (counts: { unread: num
             <span className="admin-stat__label">No llegits</span>
           </div>
         )}
-        <button type="button" className="admin-action-btn" onClick={handleRefresh} disabled={loading}
-          style={{ marginLeft: 'auto', alignSelf: 'center' }}>
-          {loading ? '…' : t('refresh')}
-        </button>
+        <div className="admin-messages__toolbar">
+          {messages.length > 0 && (
+            <button type="button" className="admin-action-btn" onClick={handleCopyAll}>
+              {copiedAll ? 'Copiat!' : 'Copiar tot'}
+            </button>
+          )}
+          <button type="button" className="admin-action-btn" onClick={handleRefresh} disabled={loading}>
+            {loading ? '…' : t('refresh')}
+          </button>
+        </div>
       </div>
 
       {messages.length === 0 ? (
         <p className="admin-empty">{t('noMessages')}</p>
       ) : (
         <div className="admin-message-list">
-          {paged.map(msg => (
-            <div
-              key={msg.id}
-              className={`admin-message${msg.read ? '' : ' admin-message--unread'}`}
-            >
-              <div className="admin-message__header">
-                <div className="admin-message__meta">
-                  <span className="admin-message__from">
-                    {msg.name} — <a href={`mailto:${msg.email}`}>{msg.email}</a>
-                  </span>
-                  <span className="admin-message__date">{formatDate(msg.createdAt)}</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s-2)', flexWrap: 'wrap' }}>
-                  <span className="admin-message__type">{TYPE_LABELS[msg.type] ?? msg.type}</span>
-                  <div className="admin-message__actions">
-                    <button
-                      type="button"
-                      className="admin-action-btn"
-                      onClick={() => setExpandedId(expandedId === msg.id ? null : msg.id)}
-                    >
-                      {expandedId === msg.id ? 'Plegar' : t('msgMessage')}
-                    </button>
-                    <button
-                      type="button"
-                      className="admin-action-btn"
-                      onClick={() => handleToggleRead(msg)}
-                      title={msg.read ? t('markUnread') : t('markRead')}
-                    >
-                      {msg.read ? '○' : '●'}
-                    </button>
-                    <button
-                      type="button"
-                      className="admin-action-btn admin-action-btn--delete"
-                      onClick={() => setConfirmDeleteId(msg.id)}
-                    >
-                      {t('deleteMessage')}
-                    </button>
+          {paged.map(msg => {
+            const { subject, body } = splitSubjectAndBody(msg.message);
+            const isOpen = expandedId === msg.id;
+            return (
+              <article
+                key={msg.id}
+                className={`admin-message${msg.read ? '' : ' admin-message--unread'}`}
+                data-open={isOpen ? 'true' : 'false'}
+              >
+                <button
+                  type="button"
+                  className="admin-message__trigger"
+                  aria-expanded={isOpen}
+                  onClick={() => setExpandedId(isOpen ? null : msg.id)}
+                >
+                  <div className="admin-message__main">
+                    <span className="admin-message__dot" aria-hidden="true" />
+                    <div className="admin-message__meta">
+                      <span className="admin-message__subject">{subject}</span>
+                      <span className="admin-message__submeta">
+                        <span className="admin-message__from">{msg.name}</span>
+                        <span>·</span>
+                        <span className="admin-message__email">{msg.email}</span>
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </div>
-              {expandedId === msg.id && (
-                <p className="admin-message__body">{msg.message}</p>
-              )}
-            </div>
-          ))}
+                  <div className="admin-message__right">
+                    <span className="admin-message__type">{TYPE_LABELS[msg.type] ?? msg.type}</span>
+                    <span className="admin-message__date">{formatDate(msg.createdAt)}</span>
+                    <span className="admin-message__chevron" aria-hidden="true">▸</span>
+                  </div>
+                </button>
+
+                {isOpen && (
+                  <div className="admin-message__panel">
+                    <p className="admin-message__body">{body}</p>
+                    <div className="admin-message__actions">
+                      <button
+                        type="button"
+                        className="admin-action-btn"
+                        onClick={() => handleCopyMessage(msg)}
+                      >
+                        {copiedId === msg.id ? 'Copiat!' : 'Copiar'}
+                      </button>
+                      <a className="admin-action-btn" href={`mailto:${msg.email}?subject=${encodeURIComponent(`Re: ${subject}`)}`}>
+                        Respondre
+                      </a>
+                      <button
+                        type="button"
+                        className="admin-action-btn"
+                        onClick={() => handleToggleRead(msg)}
+                      >
+                        {msg.read ? t('markUnread') : t('markRead')}
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-action-btn admin-action-btn--delete"
+                        onClick={() => setConfirmDeleteId(msg.id)}
+                      >
+                        {t('deleteMessage')}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </article>
+            );
+          })}
         </div>
       )}
       <Pagination total={messages.length} page={page} pageSize={pageSize} onPage={setPage} onPageSize={(s) => { setPageSize(s); setPage(1); }} />
