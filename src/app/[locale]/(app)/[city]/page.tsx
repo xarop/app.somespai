@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { getDistinctCities, getSpacesByCity } from "@/lib/supabase/spaces-seo";
 import { HomeClient } from "@/app/[locale]/(app)/home-client";
+import { buildAlternates } from "@/lib/seo/site";
 
 interface Props {
   params: Promise<{ locale: string; city: string }>;
@@ -22,6 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${t("seo.cityTitle", { city: cityLabel })} — somespai`,
     description: t("seo.cityDesc", { count: spaces.length, city: cityLabel }),
+    alternates: buildAlternates(locale, `/${encodeURIComponent(city.toLowerCase())}`),
   };
 }
 

@@ -3,6 +3,7 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { PageNav } from '@/components/ui/page-nav';
 import type { SpaceType } from '@/lib/schemas/space';
 import type { Metadata } from 'next';
+import { buildAlternates } from '@/lib/seo/site';
 
 interface PageProps {
   params: Promise<{ locale: string }>;
@@ -14,6 +15,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: `${t('help.title')} — somespai`,
     description: t('help.subtitle'),
+    alternates: buildAlternates(locale, '/ajuda'),
   };
 }
 

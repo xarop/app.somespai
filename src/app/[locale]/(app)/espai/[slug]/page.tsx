@@ -3,7 +3,7 @@ import { setRequestLocale, getTranslations } from "next-intl/server";
 import { getSpaceBySlug } from "@/lib/supabase/spaces";
 import { createClient } from "@/lib/supabase/server";
 import { SpaceDetailClient } from "./space-detail-client";
-import { CANONICAL_URL } from "@/lib/seo/site";
+import { buildAlternates, localizedUrl } from "@/lib/seo/site";
 
 // Always render dynamically — cookies() is required for auth state
 export const dynamic = "force-dynamic";
@@ -33,14 +33,7 @@ export async function generateMetadata({ params }: PageProps) {
     return {
       title: pageTitle,
       description: desc,
-      alternates: {
-        canonical: `${CANONICAL_URL}${locale === "ca" ? "" : `/${locale}`}${canonicalPath}`,
-        languages: {
-          ca: `${CANONICAL_URL}${canonicalPath}`,
-          es: `${CANONICAL_URL}/es${canonicalPath}`,
-          en: `${CANONICAL_URL}/en${canonicalPath}`,
-        },
-      },
+      alternates: buildAlternates(locale, canonicalPath),
       openGraph: {
         title: pageTitle,
         description: desc,
@@ -96,7 +89,7 @@ export default async function SpaceDetailPage({ params }: PageProps) {
       priceCurrency: "EUR",
       price: (space.priceCents / 100).toFixed(2),
       availability: "https://schema.org/InStock",
-      url: `${CANONICAL_URL}/${locale}/espai/${space.slug}`,
+      url: localizedUrl(locale, `/espai/${space.slug}`),
     },
     aggregateRating:
       space.reviewsCount > 0

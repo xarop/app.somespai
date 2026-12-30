@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { PageNav } from '@/components/ui/page-nav';
 import { getAllActiveSpaces } from '@/lib/supabase/spaces-seo';
 import { EspaisClient } from './espais-client';
+import { buildAlternates } from '@/lib/seo/site';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,6 +13,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${t('seo.allSpacesTitle')} — somespai`,
     description: t('seo.allSpacesDesc'),
+    alternates: buildAlternates(locale, '/espais'),
   };
 }
 

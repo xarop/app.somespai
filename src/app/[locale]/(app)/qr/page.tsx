@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { HomeClient } from "../home-client";
 import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
-import { CANONICAL_URL } from "@/lib/seo/site";
+import { buildAlternates, localizedUrl } from "@/lib/seo/site";
 
 export async function generateMetadata({
   params,
@@ -18,20 +18,13 @@ export async function generateMetadata({
   return {
     title,
     description: desc,
-    alternates: {
-      canonical: `${CANONICAL_URL}${locale === "ca" ? "" : `/${locale}`}`,
-      languages: {
-        ca: CANONICAL_URL,
-        es: `${CANONICAL_URL}/es`,
-        en: `${CANONICAL_URL}/en`,
-      },
-    },
+    alternates: buildAlternates(locale, "/"),
     robots: { index: false },
     openGraph: {
       title: `${title} · Somespai`,
       description: desc,
       type: "website",
-      url: `${CANONICAL_URL}${locale === "ca" ? "" : `/${locale}`}/qr`,
+      url: localizedUrl(locale, "/qr"),
     },
   };
 }

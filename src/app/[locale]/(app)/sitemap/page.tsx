@@ -9,6 +9,7 @@ import {
 } from '@/lib/supabase/spaces-seo';
 import { TYPE_TO_SLUG_BY_LOCALE } from '@/lib/seo/type-slugs';
 import type { SpaceType } from '@/lib/schemas/space';
+import { buildAlternates } from '@/lib/seo/site';
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -17,7 +18,11 @@ interface Props {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'sitemap' });
-  return { title: `${t('title')} — somespai`, description: t('desc') };
+  return {
+    title: `${t('title')} — somespai`,
+    description: t('desc'),
+    alternates: buildAlternates(locale, '/sitemap'),
+  };
 }
 
 export default async function MapaWebPage({ params }: Props) {
