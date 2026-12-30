@@ -45,13 +45,34 @@ export function NavMenu() {
 
     const checkAdmin = async (u: User | null) => {
       if (!u) { setIsAdmin(false); return; }
-      if (u.email === process.env.NEXT_PUBLIC_ADMIN_EMAIL) { setIsAdmin(true); return; }
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("is_admin")
-        .eq("id", u.id)
-        .single();
-      setIsAdmin(!!profile?.is_admin);
+      const publicAdminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL;
+      if (
+        publicAdminEmail &&
+        u.email?.toLowerCase() === publicAdminEmail.toLowerCase()
+      ) {
+        setIsAdmin(true);
+        return;
+      }
+      try {
+        const res = await fetch("/api/auth/is-admin", { cache: "no-store" });
+        if (res.ok) {
+          const data = (await res.json()) as { isAdmin?: boolean };
+          setIsAdmin(Boolean(data.isAdmin));
+          return;
+        }
+      } catch {
+        // Fallback to profile lookup below
+      }
+      try {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("is_admin")
+          .eq("id", u.id)
+          .maybeSingle();
+        setIsAdmin(Boolean(profile?.is_admin));
+      } catch {
+        setIsAdmin(false);
+      }
     };
 
     async function loadInitialUser() {
@@ -144,7 +165,7 @@ export function NavMenu() {
               {isAdmin && (
                 <a href={`/${locale}/admin`} role="menuitem" onClick={() => setMenuOpen(false)}>
                   <Icon name="shield" size={16} />
-                  Administració
+                  {t("admin.title")}
                 </a>
               )}
               <button type="button" role="menuitem" onClick={handleSignOut}>

@@ -268,6 +268,10 @@
     overflow-x: hidden;
   }
 
+  .dropmenu__body > * {
+    flex-shrink: 0;
+  }
+
   /* Drawer footer (languages) */
   .dropmenu__footer {
     border-top: 1px solid var(--glass-border);
