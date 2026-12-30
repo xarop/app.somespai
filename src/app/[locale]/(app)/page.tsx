@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { HomeClient } from "./home-client";
 import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
+import { CANONICAL_URL } from "@/lib/seo/site";
 
 export async function generateMetadata({
   params,
@@ -18,18 +19,18 @@ export async function generateMetadata({
     title,
     description: desc,
     alternates: {
-      canonical: `https://app.somespai.net${locale === "ca" ? "" : `/${locale}`}`,
+      canonical: `${CANONICAL_URL}${locale === "ca" ? "" : `/${locale}`}`,
       languages: {
-        ca: "https://app.somespai.net",
-        es: "https://app.somespai.net/es",
-        en: "https://app.somespai.net/en",
+        ca: CANONICAL_URL,
+        es: `${CANONICAL_URL}/es`,
+        en: `${CANONICAL_URL}/en`,
       },
     },
     openGraph: {
       title: `${title} · Somespai`,
       description: desc,
       type: "website",
-      url: `https://app.somespai.net${locale === "ca" ? "" : `/${locale}`}`,
+      url: `${CANONICAL_URL}${locale === "ca" ? "" : `/${locale}`}`,
     },
   };
 }
@@ -69,13 +70,13 @@ export default async function HomePage({
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: "Somespai",
-    url: "https://app.somespai.net",
+    url: CANONICAL_URL,
     description: t("seo.homeDesc"),
     potentialAction: {
       "@type": "SearchAction",
       target: {
         "@type": "EntryPoint",
-        urlTemplate: "https://app.somespai.net/espais?q={search_term_string}",
+        urlTemplate: `${CANONICAL_URL}/espais?q={search_term_string}`,
       },
       "query-input": "required name=search_term_string",
     },

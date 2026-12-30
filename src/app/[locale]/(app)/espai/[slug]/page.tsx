@@ -3,6 +3,7 @@ import { setRequestLocale, getTranslations } from "next-intl/server";
 import { getSpaceBySlug } from "@/lib/supabase/spaces";
 import { createClient } from "@/lib/supabase/server";
 import { SpaceDetailClient } from "./space-detail-client";
+import { CANONICAL_URL } from "@/lib/seo/site";
 
 // Always render dynamically — cookies() is required for auth state
 export const dynamic = "force-dynamic";
@@ -33,11 +34,11 @@ export async function generateMetadata({ params }: PageProps) {
       title: pageTitle,
       description: desc,
       alternates: {
-        canonical: `https://app.somespai.net${locale === "ca" ? "" : `/${locale}`}${canonicalPath}`,
+        canonical: `${CANONICAL_URL}${locale === "ca" ? "" : `/${locale}`}${canonicalPath}`,
         languages: {
-          ca: `https://app.somespai.net${canonicalPath}`,
-          es: `https://app.somespai.net/es${canonicalPath}`,
-          en: `https://app.somespai.net/en${canonicalPath}`,
+          ca: `${CANONICAL_URL}${canonicalPath}`,
+          es: `${CANONICAL_URL}/es${canonicalPath}`,
+          en: `${CANONICAL_URL}/en${canonicalPath}`,
         },
       },
       openGraph: {
@@ -95,7 +96,7 @@ export default async function SpaceDetailPage({ params }: PageProps) {
       priceCurrency: "EUR",
       price: (space.priceCents / 100).toFixed(2),
       availability: "https://schema.org/InStock",
-      url: `https://app.somespai.net/${locale}/espai/${space.slug}`,
+      url: `${CANONICAL_URL}/${locale}/espai/${space.slug}`,
     },
     aggregateRating:
       space.reviewsCount > 0

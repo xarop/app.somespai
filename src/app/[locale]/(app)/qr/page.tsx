@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { HomeClient } from "../home-client";
 import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
+import { CANONICAL_URL } from "@/lib/seo/site";
 
 export async function generateMetadata({
   params,
@@ -18,11 +19,11 @@ export async function generateMetadata({
     title,
     description: desc,
     alternates: {
-      canonical: `https://app.somespai.net${locale === "ca" ? "" : `/${locale}`}`,
+      canonical: `${CANONICAL_URL}${locale === "ca" ? "" : `/${locale}`}`,
       languages: {
-        ca: "https://app.somespai.net",
-        es: "https://app.somespai.net/es",
-        en: "https://app.somespai.net/en",
+        ca: CANONICAL_URL,
+        es: `${CANONICAL_URL}/es`,
+        en: `${CANONICAL_URL}/en`,
       },
     },
     robots: { index: false },
@@ -30,7 +31,7 @@ export async function generateMetadata({
       title: `${title} · Somespai`,
       description: desc,
       type: "website",
-      url: `https://app.somespai.net${locale === "ca" ? "" : `/${locale}`}/qr`,
+      url: `${CANONICAL_URL}${locale === "ca" ? "" : `/${locale}`}/qr`,
     },
   };
 }

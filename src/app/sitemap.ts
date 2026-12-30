@@ -1,33 +1,24 @@
 import type { MetadataRoute } from "next";
-import { headers } from "next/headers";
 import {
   getDistinctCities,
   getDistinctCityTypePairs,
   getAllSlugsPublic,
 } from "@/lib/supabase/spaces-seo";
 import { TYPE_TO_SLUG_BY_LOCALE } from "@/lib/seo/type-slugs";
+import { CANONICAL_URL } from "@/lib/seo/site";
 import type { SpaceType } from "@/lib/schemas/space";
 
-const FALLBACK_HOST = "somespai.app";
 const LOCALES = ["ca", "es", "en"] as const;
 
-export const dynamic = 'force-dynamic'; // host-aware, always generate fresh sitemap
+export const dynamic = 'force-dynamic'; // always generate fresh sitemap
 
 function encodePathSegment(segment: string): string {
   return encodeURIComponent(segment);
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  let host = FALLBACK_HOST;
-  try {
-    const h = await headers();
-    host = h.get("host") || FALLBACK_HOST;
-  } catch {
-    /* static-generation context — fall back to canonical host */
-  }
-  const proto =
-    host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https";
-  const base = `${proto}://${host}`;
+  // Always emit canonical somespai.app URLs regardless of request host.
+  const base = CANONICAL_URL;
 
   const u = (path: string, locale: string): string => {
     const prefix = locale === "ca" ? "" : `/${locale}`;
