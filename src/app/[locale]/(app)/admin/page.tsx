@@ -20,10 +20,14 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
 
   let authorized = false;
   if (user) {
-    if (user.email === adminEmail) {
+    if (adminEmail && user.email?.toLowerCase() === adminEmail.toLowerCase()) {
       authorized = true;
     } else {
-      const { data: profile } = await supabase.from('profiles').select('is_admin').eq('id', user.id).single();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('is_admin')
+        .eq('id', user.id)
+        .maybeSingle();
       if (profile?.is_admin) {
         authorized = true;
       }

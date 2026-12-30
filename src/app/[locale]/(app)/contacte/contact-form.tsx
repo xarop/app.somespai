@@ -20,7 +20,25 @@ const REASON_TYPE: Record<ReportReason, ContactType> = {
   claim: 'space',
 };
 
-const REASON_TEMPLATE_KEY: Record<ReportReason, Parameters<ReturnType<typeof useTranslations<'contact'>>>[0]> = {
+type ContactKey = Parameters<ReturnType<typeof useTranslations<'contact'>>>[0];
+
+const REASON_SUBJECT_KEY: Record<ReportReason, ContactKey> = {
+  contact: 'subjectSpace',
+  unavailable: 'subjectUnavailable',
+  wrongdata: 'subjectWrongData',
+  report: 'subjectAbuse',
+  claim: 'subjectClaim',
+};
+
+const TYPE_SUBJECT_KEY: Record<ContactType, ContactKey> = {
+  space: 'subjectSpace',
+  bug: 'subjectWrongData',
+  suggestion: 'subjectSuggestion',
+  question: 'subjectQuestion',
+  other: 'subjectOther',
+};
+
+const REASON_TEMPLATE_KEY: Record<ReportReason, ContactKey> = {
   contact: 'spaceMessageTemplate',
   unavailable: 'reportUnavailableTemplate',
   wrongdata: 'reportWrongDataTemplate',
@@ -28,7 +46,7 @@ const REASON_TEMPLATE_KEY: Record<ReportReason, Parameters<ReturnType<typeof use
   claim: 'reportClaimTemplate',
 };
 
-const PLACEHOLDER_KEY: Record<ContactType, Parameters<ReturnType<typeof useTranslations<'contact'>>>[0]> = {
+const PLACEHOLDER_KEY: Record<ContactType, ContactKey> = {
   space: 'placeholderSpace',
   bug: 'placeholderBug',
   suggestion: 'placeholderSuggestion',
@@ -61,11 +79,25 @@ export function ContactForm({ spaceTitle, spaceAddress, spaceUrl, reason }: Cont
   const [selectedType, setSelectedType] = useState<ContactType>(initialType);
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
+  const subjectRef = useRef<HTMLInputElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
-  const lastAutoTemplateRef = useRef<string>('');
+  const lastAutoSubjectRef = useRef<string>('');
+  const lastAutoMessageRef = useRef<string>('');
   const [userLoaded, setUserLoaded] = useState(false);
 
-  const getTemplateForType = useCallback(
+  const getSubjectForType = useCallback(
+    (type: ContactType): string => {
+      if (!isSpaceContact) return '';
+      const values = { title: spaceTitle ?? '' };
+      if (reportReason && type === REASON_TYPE[reportReason]) {
+        return t(REASON_SUBJECT_KEY[reportReason], values);
+      }
+      return t(TYPE_SUBJECT_KEY[type], values);
+    },
+    [isSpaceContact, reportReason, spaceTitle, t],
+  );
+
+  const getMessageForType = useCallback(
     (type: ContactType): string => {
       if (!isSpaceContact) return '';
       const values = {
@@ -117,24 +149,39 @@ export function ContactForm({ spaceTitle, spaceAddress, spaceUrl, reason }: Cont
   }, []);
 
   useEffect(() => {
-    if (!isSpaceContact || !messageRef.current) return;
-    if (!messageRef.current.value) {
-      const template = getTemplateForType(initialType);
-      messageRef.current.value = template;
-      lastAutoTemplateRef.current = template;
+    if (!isSpaceContact) return;
+    if (subjectRef.current && !subjectRef.current.value) {
+      const subject = getSubjectForType(initialType);
+      subjectRef.current.value = subject;
+      lastAutoSubjectRef.current = subject;
     }
-  }, [isSpaceContact, initialType, getTemplateForType]);
+    if (messageRef.current && !messageRef.current.value) {
+      const message = getMessageForType(initialType);
+      messageRef.current.value = message;
+      lastAutoMessageRef.current = message;
+    }
+  }, [isSpaceContact, initialType, getSubjectForType, getMessageForType]);
 
   function handleTypeChange(type: ContactType) {
     setSelectedType(type);
-    if (!messageRef.current) return;
-    const currentValue = messageRef.current.value;
-    const isUnedited =
-      currentValue === '' || currentValue === lastAutoTemplateRef.current;
-    if (isSpaceContact && isUnedited) {
-      const nextTemplate = getTemplateForType(type);
-      messageRef.current.value = nextTemplate;
-      lastAutoTemplateRef.current = nextTemplate;
+    if (!isSpaceContact) return;
+
+    if (subjectRef.current) {
+      const curSubj = subjectRef.current.value;
+      if (curSubj === '' || curSubj === lastAutoSubjectRef.current) {
+        const nextSubject = getSubjectForType(type);
+        subjectRef.current.value = nextSubject;
+        lastAutoSubjectRef.current = nextSubject;
+      }
+    }
+
+    if (messageRef.current) {
+      const curMsg = messageRef.current.value;
+      if (curMsg === '' || curMsg === lastAutoMessageRef.current) {
+        const nextMessage = getMessageForType(type);
+        messageRef.current.value = nextMessage;
+        lastAutoMessageRef.current = nextMessage;
+      }
     }
   }
 
@@ -193,11 +240,24 @@ export function ContactForm({ spaceTitle, spaceAddress, spaceUrl, reason }: Cont
                 checked={selectedType === type}
                 onChange={() => handleTypeChange(type)}
               />
-              <span>{t(`type${type.charAt(0).toUpperCase() + type.slice(1)}` as Parameters<typeof t>[0])}</span>
+              <span>{t(`type${type.charAt(0).toUpperCase() + type.slice(1)}` as ContactKey)}</span>
             </label>
           ))}
         </div>
       </div>
+
+      <label className="field">
+        <span className="field__label">{t('fieldSubject')} *</span>
+        <input
+          ref={subjectRef}
+          name="subject"
+          type="text"
+          className="field__input"
+          required
+          maxLength={200}
+          placeholder={t('fieldSubjectPlaceholder')}
+        />
+      </label>
 
       <label className="field">
         <span className="field__label">{t('fieldMessage')} *</span>
