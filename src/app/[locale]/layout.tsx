@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, setRequestLocale } from 'next-intl/server';
 import { Recursive } from 'next/font/google';
-import Script from 'next/script';
 import { routing } from '@/lib/i18n/routing';
 import { isMockEnabled } from '@/lib/supabase/server';
 
@@ -41,20 +40,20 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
 
   return (
     <html lang={locale} className={recursive.variable}>
-      <head />
-      <body>
-        <Script
-          src="https://www.googletagmanager.com/gtag/js?id=G-S9DSSWGP53"
-          strategy="afterInteractive"
+      <head>
+        <script
+          async
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-W6852V2H"
         />
-        <Script id="google-analytics" strategy="afterInteractive">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', 'G-S9DSSWGP53');
-          `}
-        </Script>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());`,
+          }}
+        />
+      </head>
+      <body>
         <NextIntlClientProvider messages={messages}>
           <MockupBanner />
           {children}

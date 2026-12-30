@@ -1348,31 +1348,47 @@ export function AdminDashboard({ spaces: initialSpaces, initialEditId, mainAdmin
       </div>
 
       {activeTab === 'analytics' && (
-        <div style={{ padding: '2rem 0', maxWidth: 600 }}>
+        <div style={{ padding: '2rem 0', maxWidth: 680 }}>
           {process.env.NODE_ENV === 'development' && (
             <a href={`${SB}/logs/explorer`} target="_blank" rel="noopener noreferrer" className="admin-supabase-link">
               ↗ Supabase Logs
             </a>
           )}
-          <p style={{ marginBottom: '1.5rem', color: 'var(--text-secondary)' }}>
+          <p style={{ marginBottom: '1.5rem', color: 'var(--ink-soft)' }}>
             {t('analyticsDescription')}
           </p>
-          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-            <a 
-              href="https://vercel.com/xarops-projects/app-somespai/analytics" 
-              target="_blank" 
+          <div style={{ display: 'flex', gap: 'var(--s-3)', flexWrap: 'wrap' }}>
+            <a
+              href="https://dash.cloudflare.com/"
+              target="_blank"
               rel="noopener noreferrer"
-              className="button button--secondary"
+              className="admin-action-btn"
             >
-              {t('analyticsVercel')}
+              {t('analyticsCloudflare')} ↗
             </a>
-            <a 
-              href="https://analytics.google.com/" 
-              target="_blank" 
+            <a
+              href="https://analytics.google.com/"
+              target="_blank"
               rel="noopener noreferrer"
-              className="button button--secondary"
+              className="admin-action-btn"
             >
-              {t('analyticsGoogle')}
+              {t('analyticsGoogle')} ↗
+            </a>
+            <a
+              href="https://tagmanager.google.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="admin-action-btn"
+            >
+              {t('analyticsGtm')} ↗
+            </a>
+            <a
+              href="https://search.google.com/search-console"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="admin-action-btn"
+            >
+              {t('analyticsSearchConsole')} ↗
             </a>
           </div>
         </div>
