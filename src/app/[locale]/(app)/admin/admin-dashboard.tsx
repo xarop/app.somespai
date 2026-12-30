@@ -736,8 +736,38 @@ function splitSubjectAndBody(raw: string): { subject: string; body: string } {
   return { subject, body: normalized };
 }
 
-function MessagesTab({ onCountChange }: { onCountChange?: (counts: { unread: number; total: number }) => void }) {
+function findLinkedSpace(message: string, senderName: string, spaces: Space[]): Space | null {
+  // 1) Match explicit /espai/<slug> URL in message body
+  const urlMatch = message.match(/\/espai\/([^/\s?#)\]'"]+)/i);
+  if (urlMatch) {
+    const rawSlug = urlMatch[1];
+    let decoded = rawSlug;
+    try { decoded = decodeURIComponent(rawSlug); } catch { /* ignore */ }
+    const bySlug = spaces.find(s => s.slug === rawSlug || s.slug === decoded);
+    if (bySlug) return bySlug;
+  }
+
+  // 2) Fallback: unique match by sender name against space title (e.g. "Creative Coworking")
+  const cleanName = senderName.split(/[·—–]/)[0].trim().toLowerCase();
+  if (cleanName.length >= 5) {
+    const matches = spaces.filter(s => s.title.toLowerCase().includes(cleanName));
+    if (matches.length === 1) return matches[0];
+  }
+
+  return null;
+}
+
+function MessagesTab({
+  spaces,
+  onEditSpace,
+  onCountChange,
+}: {
+  spaces: Space[];
+  onEditSpace: (space: Space) => void;
+  onCountChange?: (counts: { unread: number; total: number }) => void;
+}) {
   const t = useTranslations('admin');
+  const locale = useLocale();
   const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -874,6 +904,10 @@ function MessagesTab({ onCountChange }: { onCountChange?: (counts: { unread: num
           {paged.map(msg => {
             const { subject, body } = splitSubjectAndBody(msg.message);
             const isOpen = expandedId === msg.id;
+            const linkedSpace = findLinkedSpace(msg.message, msg.name, spaces);
+            const spaceHref = linkedSpace
+              ? `${locale === 'ca' ? '' : `/${locale}`}/espai/${encodeURIComponent(linkedSpace.slug)}`
+              : null;
             return (
               <article
                 key={msg.id}
@@ -908,6 +942,28 @@ function MessagesTab({ onCountChange }: { onCountChange?: (counts: { unread: num
                   <div className="admin-message__panel">
                     <p className="admin-message__body">{body}</p>
                     <div className="admin-message__actions">
+                      {linkedSpace && (
+                        <>
+                          <button
+                            type="button"
+                            className="admin-action-btn"
+                            onClick={() => onEditSpace(linkedSpace)}
+                            title={linkedSpace.title}
+                          >
+                            Editar espai
+                          </button>
+                          {spaceHref && (
+                            <a
+                              className="admin-action-btn"
+                              href={spaceHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              Veure espai ↗
+                            </a>
+                          )}
+                        </>
+                      )}
                       <button
                         type="button"
                         className="admin-action-btn"
@@ -1256,7 +1312,11 @@ export function AdminDashboard({ spaces: initialSpaces, initialEditId, mainAdmin
               ↗ Supabase → messages
             </a>
           )}
-          <MessagesTab onCountChange={setMsgCounts} />
+          <MessagesTab
+            spaces={spaces}
+            onEditSpace={(space) => setEditingSpace(space)}
+            onCountChange={setMsgCounts}
+          />
         </>
       )}
 
