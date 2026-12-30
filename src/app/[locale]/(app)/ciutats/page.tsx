@@ -2,6 +2,7 @@ import { setRequestLocale, getTranslations } from 'next-intl/server';
 import type { Metadata } from 'next';
 import { PageNav } from '@/components/ui/page-nav';
 import { getCitiesWithStats } from '@/lib/supabase/spaces-seo';
+import { buildAlternates } from '@/lib/seo/site';
 
 export const revalidate = 300;
 
@@ -16,6 +17,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: `${t('title')} — somespai`,
     description: t('subtitle'),
+    alternates: buildAlternates(locale, '/ciutats'),
   };
 }
 

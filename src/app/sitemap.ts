@@ -5,26 +5,33 @@ import {
   getAllSlugsPublic,
 } from "@/lib/supabase/spaces-seo";
 import { TYPE_TO_SLUG_BY_LOCALE } from "@/lib/seo/type-slugs";
-import { CANONICAL_URL } from "@/lib/seo/site";
+import {
+  SUPPORTED_LOCALES,
+  localizedUrl,
+  type SupportedLocale,
+} from "@/lib/seo/site";
 import type { SpaceType } from "@/lib/schemas/space";
 
-const LOCALES = ["ca", "es", "en"] as const;
-
-export const dynamic = 'force-dynamic'; // always generate fresh sitemap
+export const dynamic = "force-dynamic"; // always generate fresh sitemap
 
 function encodePathSegment(segment: string): string {
   return encodeURIComponent(segment);
 }
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // Always emit canonical somespai.app URLs regardless of request host.
-  const base = CANONICAL_URL;
-
-  const u = (path: string, locale: string): string => {
-    const prefix = locale === "ca" ? "" : `/${locale}`;
-    return `${base}${prefix}${path}`;
+function buildLanguageAlternates(
+  pathOrMap: string | Record<SupportedLocale, string>,
+): Record<string, string> {
+  const getPath = (loc: SupportedLocale) =>
+    typeof pathOrMap === "string" ? pathOrMap : pathOrMap[loc];
+  return {
+    ca: localizedUrl("ca", getPath("ca")),
+    es: localizedUrl("es", getPath("es")),
+    en: localizedUrl("en", getPath("en")),
+    "x-default": localizedUrl("ca", getPath("ca")),
   };
+}
 
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [cities, pairs, slugs] = await Promise.all([
     getDistinctCities(),
     getDistinctCityTypePairs(),
@@ -33,68 +40,83 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const entries: MetadataRoute.Sitemap = [];
 
-  // Static pages
-  for (const locale of LOCALES) {
-    entries.push({
-      url: u("/", locale),
-      changeFrequency: "daily",
-      priority: 1.0,
-    });
-    entries.push({
-      url: u("/espais", locale),
-      changeFrequency: "daily",
-      priority: 0.8,
-    });
-    entries.push({
-      url: u("/ciutats", locale),
-      changeFrequency: "daily",
-      priority: 0.8,
-    });
-    entries.push({
-      url: u("/ajuda", locale),
-      changeFrequency: "monthly",
-      priority: 0.5,
-    });
-    entries.push({
-      url: u("/sitemap", locale),
-      changeFrequency: "weekly",
-      priority: 0.4,
-    });
+  const staticPages: Array<{
+    path: string;
+    changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"];
+    priority: number;
+  }> = [
+    { path: "/", changeFrequency: "daily", priority: 1.0 },
+    { path: "/espais", changeFrequency: "daily", priority: 0.8 },
+    { path: "/ciutats", changeFrequency: "daily", priority: 0.8 },
+    { path: "/ajuda", changeFrequency: "monthly", priority: 0.5 },
+    { path: "/contacte", changeFrequency: "monthly", priority: 0.5 },
+    { path: "/sitemap", changeFrequency: "weekly", priority: 0.4 },
+    { path: "/termes", changeFrequency: "yearly", priority: 0.2 },
+    { path: "/privacitat", changeFrequency: "yearly", priority: 0.2 },
+  ];
+
+  // Static pages (with hreflang alternates for ca, es, en, x-default)
+  for (const page of staticPages) {
+    const languages = buildLanguageAlternates(page.path);
+    for (const locale of SUPPORTED_LOCALES) {
+      entries.push({
+        url: localizedUrl(locale, page.path),
+        changeFrequency: page.changeFrequency,
+        priority: page.priority,
+        alternates: { languages },
+      });
+    }
   }
 
   // Space detail pages
   for (const slug of slugs) {
-    for (const locale of LOCALES) {
+    const path = `/espai/${encodePathSegment(slug)}`;
+    const languages = buildLanguageAlternates(path);
+    for (const locale of SUPPORTED_LOCALES) {
       entries.push({
-        url: u(`/espai/${encodePathSegment(slug)}`, locale),
+        url: localizedUrl(locale, path),
         changeFrequency: "weekly",
         priority: 0.8,
+        alternates: { languages },
       });
     }
   }
 
   // City pages
   for (const city of cities) {
-    const citySlug = encodePathSegment(city.toLowerCase());
-    for (const locale of LOCALES) {
+    const path = `/${encodePathSegment(city.toLowerCase())}`;
+    const languages = buildLanguageAlternates(path);
+    for (const locale of SUPPORTED_LOCALES) {
       entries.push({
-        url: u(`/${citySlug}`, locale),
+        url: localizedUrl(locale, path),
         changeFrequency: "daily",
         priority: 0.9,
+        alternates: { languages },
       });
     }
   }
 
-  // City+type pages
+  // City+type pages (localized type slugs per language)
   for (const { city, type } of pairs) {
     const citySlug = encodePathSegment(city.toLowerCase());
-    for (const locale of LOCALES) {
-      const typeSlug = TYPE_TO_SLUG_BY_LOCALE[locale]?.[type as SpaceType];
-      if (!typeSlug) continue;
+    const caSlug = TYPE_TO_SLUG_BY_LOCALE.ca?.[type as SpaceType];
+    const esSlug = TYPE_TO_SLUG_BY_LOCALE.es?.[type as SpaceType];
+    const enSlug = TYPE_TO_SLUG_BY_LOCALE.en?.[type as SpaceType];
+    if (!caSlug || !esSlug || !enSlug) continue;
+
+    const pathMap: Record<SupportedLocale, string> = {
+      ca: `/${citySlug}/${caSlug}`,
+      es: `/${citySlug}/${esSlug}`,
+      en: `/${citySlug}/${enSlug}`,
+    };
+    const languages = buildLanguageAlternates(pathMap);
+
+    for (const locale of SUPPORTED_LOCALES) {
       entries.push({
-        url: u(`/${citySlug}/${typeSlug}`, locale),
+        url: localizedUrl(locale, pathMap[locale]),
         changeFrequency: "daily",
         priority: 0.85,
+        alternates: { languages },
       });
     }
   }

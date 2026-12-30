@@ -11,6 +11,7 @@ import {
   TYPE_TO_SLUG_BY_LOCALE,
 } from "@/lib/seo/type-slugs";
 import { HomeClient } from "@/app/[locale]/(app)/home-client";
+import { buildAlternates } from "@/lib/seo/site";
 import type { SpaceType } from "@/lib/schemas/space";
 
 interface Props {
@@ -47,12 +48,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const cityLabel = spaces[0]?.city ?? city;
   const typeLabel = t(`filter.${dbType}`).toLowerCase();
 
+  const citySlug = encodeURIComponent(city.toLowerCase());
+  const caSlug = TYPE_TO_SLUG_BY_LOCALE.ca?.[dbType] ?? type;
+  const esSlug = TYPE_TO_SLUG_BY_LOCALE.es?.[dbType] ?? type;
+  const enSlug = TYPE_TO_SLUG_BY_LOCALE.en?.[dbType] ?? type;
+
   return {
     title: `${t("seo.typeTitle", { typeLabel: typeLabel.charAt(0).toUpperCase() + typeLabel.slice(1), city: cityLabel })} — somespai`,
     description: t("seo.typeDesc", {
       count: spaces.length,
       typeLabel,
       city: cityLabel,
+    }),
+    alternates: buildAlternates(locale, {
+      ca: `/${citySlug}/${caSlug}`,
+      es: `/${citySlug}/${esSlug}`,
+      en: `/${citySlug}/${enSlug}`,
     }),
   };
 }

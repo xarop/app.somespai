@@ -1,13 +1,15 @@
 import { getTranslations } from 'next-intl/server';
 import { PageNav } from '@/components/ui/page-nav';
 import { ContactForm } from './contact-form';
+import { buildAlternates } from '@/lib/seo/site';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'contact' });
   return { 
     title: `${t('title')} — somespai`,
-    description: t('subtitle')
+    description: t('subtitle'),
+    alternates: buildAlternates(locale, '/contacte'),
   };
 }
 
