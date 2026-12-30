@@ -83,6 +83,15 @@ export async function setSpaceFeaturedAdmin(id: string, isFeatured: boolean): Pr
   if (error) throw new Error(error.message);
 }
 
+export async function setSpaceOwnerAdmin(spaceId: string, ownerId: string): Promise<void> {
+  const supabase = createAdminClient();
+  const { error } = await supabase
+    .from('spaces')
+    .update({ owner_id: ownerId, updated_at: new Date().toISOString() })
+    .eq('id', spaceId);
+  if (error) throw new Error(error.message);
+}
+
 export type AdminSpaceUpdate = Partial<{
   title: string;
   description: string | null;

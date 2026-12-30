@@ -8,6 +8,7 @@ import { Icon } from '@/components/ui/icon';
 import {
   setStatusAction,
   setFeaturedAction,
+  assignSpaceOwnerAction,
   deleteSpaceAction,
   updateSpaceFullAction,
   getAdminReviewsAction,
@@ -671,29 +672,35 @@ function UsersTab({ onCountChange, mainAdminEmail, onViewUserSpaces }: { onCount
                   <div className="admin-actions">
                     <button
                       type="button"
-                      className={`admin-action-btn${user.isPremium ? ' admin-action-btn--active' : ''}`}
+                      className={`admin-icon-btn${user.isPremium ? ' admin-icon-btn--active' : ''}`}
                       onClick={() => handleTogglePremium(user.id, user.isPremium)}
                       title={user.isPremium ? 'Treure Premium' : 'Fer Premium'}
+                      aria-label={user.isPremium ? 'Treure Premium' : 'Fer Premium'}
                       style={user.isPremium ? { borderColor: 'var(--gold)', color: 'var(--gold)' } : undefined}
                     >
-                      {user.isPremium ? '★ Premium' : 'Fer Premium'}
+                      <Icon name="star" size={13} />
                     </button>
                     {user.email !== mainAdminEmail && (
                       <button
                         type="button"
-                        className="admin-action-btn"
+                        className={`admin-icon-btn${user.isAdmin ? ' admin-icon-btn--active' : ''}`}
                         onClick={() => handleToggleAdmin(user.id, user.isAdmin)}
+                        title={user.isAdmin ? 'Treure Admin' : 'Fer Admin'}
+                        aria-label={user.isAdmin ? 'Treure Admin' : 'Fer Admin'}
+                        style={user.isAdmin ? { borderColor: 'var(--primary)', color: 'var(--primary-ink)' } : undefined}
                       >
-                        {user.isAdmin ? 'Desfer Admin' : 'Admin'}
+                        <Icon name="shield" size={13} />
                       </button>
                     )}
                     {user.email !== mainAdminEmail && (
                       <button
                         type="button"
-                        className="admin-action-btn admin-action-btn--delete"
+                        className="admin-icon-btn admin-icon-btn--delete"
                         onClick={() => setConfirmDeleteId(user.id)}
+                        title={t('deleteUser')}
+                        aria-label={t('deleteUser')}
                       >
-                        {t('deleteUser')}
+                        <Icon name="trash" size={13} />
                       </button>
                     )}
                   </div>
@@ -760,25 +767,47 @@ function findLinkedSpace(message: string, senderName: string, spaces: Space[]): 
 function MessagesTab({
   spaces,
   onEditSpace,
+  onOwnerAssigned,
   onCountChange,
 }: {
   spaces: Space[];
   onEditSpace: (space: Space) => void;
+  onOwnerAssigned: (spaceId: string, ownerId: string) => void;
   onCountChange?: (counts: { unread: number; total: number }) => void;
 }) {
   const t = useTranslations('admin');
   const locale = useLocale();
   const [messages, setMessages] = useState<ContactMessage[]>([]);
+  const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [confirmAssign, setConfirmAssign] = useState<{ space: Space; user: AdminUser } | null>(null);
+  const [assigning, setAssigning] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [copiedAll, setCopiedAll] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
 
-  useEffect(() => { handleRefresh(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    handleRefresh();
+    getUsersAction().then(({ data }) => {
+      if (data) setUsers(data);
+    }).catch(() => { /* ignore */ });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function handleConfirmAssignOwner() {
+    if (!confirmAssign) return;
+    setAssigning(true);
+    try {
+      await assignSpaceOwnerAction(confirmAssign.space.id, confirmAssign.user.id);
+      onOwnerAssigned(confirmAssign.space.id, confirmAssign.user.id);
+      setConfirmAssign(null);
+    } finally {
+      setAssigning(false);
+    }
+  }
 
   function updateCounts(msgs: ContactMessage[]) {
     onCountChange?.({ unread: msgs.filter(m => !m.read).length, total: msgs.length });
@@ -905,6 +934,12 @@ function MessagesTab({
             const { subject, body } = splitSubjectAndBody(msg.message);
             const isOpen = expandedId === msg.id;
             const linkedSpace = findLinkedSpace(msg.message, msg.name, spaces);
+            const matchedUser = users.find(
+              u => u.email?.toLowerCase() === msg.email.toLowerCase(),
+            ) ?? null;
+            const isAlreadyOwner = Boolean(
+              linkedSpace && matchedUser && linkedSpace.ownerId === matchedUser.id,
+            );
             const spaceHref = linkedSpace
               ? `${locale === 'ca' ? '' : `/${locale}`}/espai/${encodeURIComponent(linkedSpace.slug)}`
               : null;
@@ -946,47 +981,95 @@ function MessagesTab({
                         <>
                           <button
                             type="button"
-                            className="admin-action-btn"
+                            className="admin-icon-btn"
                             onClick={() => onEditSpace(linkedSpace)}
-                            title={linkedSpace.title}
+                            title={`Editar espai: ${linkedSpace.title}`}
+                            aria-label={`Editar espai: ${linkedSpace.title}`}
                           >
-                            Editar espai
+                            <Icon name="pencil" size={13} />
                           </button>
                           {spaceHref && (
                             <a
-                              className="admin-action-btn"
+                              className="admin-icon-btn"
                               href={spaceHref}
                               target="_blank"
                               rel="noopener noreferrer"
+                              title={`Veure espai: ${linkedSpace.title}`}
+                              aria-label={`Veure espai: ${linkedSpace.title}`}
                             >
-                              Veure espai ↗
+                              <Icon name="externalLink" size={13} />
                             </a>
+                          )}
+                          {matchedUser ? (
+                            <button
+                              type="button"
+                              className={`admin-icon-btn${isAlreadyOwner ? ' admin-icon-btn--active' : ''}`}
+                              disabled={isAlreadyOwner || assigning}
+                              onClick={() => setConfirmAssign({ space: linkedSpace, user: matchedUser })}
+                              title={
+                                isAlreadyOwner
+                                  ? `${matchedUser.email} ja és el propietari`
+                                  : `Donar propietat de «${linkedSpace.title}» a ${matchedUser.email}`
+                              }
+                              aria-label={
+                                isAlreadyOwner
+                                  ? 'Ja és el propietari'
+                                  : 'Donar propietat de l\'espai'
+                              }
+                              style={isAlreadyOwner ? { borderColor: 'var(--success)', color: 'var(--success)' } : undefined}
+                            >
+                              <Icon name={isAlreadyOwner ? 'check' : 'user'} size={13} />
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="admin-icon-btn"
+                              disabled
+                              title={`No es pot assignar propietat: ${msg.email} no està registrat`}
+                              aria-label="Usuari no registrat"
+                              style={{ opacity: 0.4, cursor: 'not-allowed' }}
+                            >
+                              <Icon name="userOff" size={13} />
+                            </button>
                           )}
                         </>
                       )}
                       <button
                         type="button"
-                        className="admin-action-btn"
+                        className="admin-icon-btn"
                         onClick={() => handleCopyMessage(msg)}
+                        title={copiedId === msg.id ? 'Copiat!' : 'Copiar missatge'}
+                        aria-label={copiedId === msg.id ? 'Copiat!' : 'Copiar missatge'}
+                        style={copiedId === msg.id ? { borderColor: 'var(--success)', color: 'var(--success)' } : undefined}
                       >
-                        {copiedId === msg.id ? 'Copiat!' : 'Copiar'}
+                        <Icon name={copiedId === msg.id ? 'check' : 'copy'} size={13} />
                       </button>
-                      <a className="admin-action-btn" href={`mailto:${msg.email}?subject=${encodeURIComponent(`Re: ${subject}`)}`}>
-                        Respondre
+                      <a
+                        className="admin-icon-btn"
+                        href={`mailto:${msg.email}?subject=${encodeURIComponent(`Re: ${subject}`)}`}
+                        title={`Respondre a ${msg.email}`}
+                        aria-label={`Respondre a ${msg.email}`}
+                      >
+                        <Icon name="mail" size={13} />
                       </a>
                       <button
                         type="button"
-                        className="admin-action-btn"
+                        className={`admin-icon-btn${msg.read ? ' admin-icon-btn--active' : ''}`}
                         onClick={() => handleToggleRead(msg)}
+                        title={msg.read ? t('markUnread') : t('markRead')}
+                        aria-label={msg.read ? t('markUnread') : t('markRead')}
+                        style={msg.read ? { borderColor: 'var(--primary)', color: 'var(--primary-ink)' } : undefined}
                       >
-                        {msg.read ? t('markUnread') : t('markRead')}
+                        <Icon name="check" size={13} />
                       </button>
                       <button
                         type="button"
-                        className="admin-action-btn admin-action-btn--delete"
+                        className="admin-icon-btn admin-icon-btn--delete"
                         onClick={() => setConfirmDeleteId(msg.id)}
+                        title={t('deleteMessage')}
+                        aria-label={t('deleteMessage')}
                       >
-                        {t('deleteMessage')}
+                        <Icon name="trash" size={13} />
                       </button>
                     </div>
                   </div>
@@ -1003,6 +1086,13 @@ function MessagesTab({
           message={t('deleteMessageConfirm')}
           onConfirm={() => handleDelete(confirmDeleteId)}
           onCancel={() => setConfirmDeleteId(null)}
+        />
+      )}
+      {confirmAssign && (
+        <ConfirmDialog
+          message={`Vols assignar la propietat de «${confirmAssign.space.title}» a ${confirmAssign.user.email}? Això li permetrà editar i administrar l'espai.`}
+          onConfirm={handleConfirmAssignOwner}
+          onCancel={() => setConfirmAssign(null)}
         />
       )}
     </div>
@@ -1315,6 +1405,14 @@ export function AdminDashboard({ spaces: initialSpaces, initialEditId, mainAdmin
           <MessagesTab
             spaces={spaces}
             onEditSpace={(space) => setEditingSpace(space)}
+            onOwnerAssigned={(spaceId, ownerId) => {
+              startTransition(() => {
+                setSpacesOptimistic(prev =>
+                  prev.map(s => (s.id === spaceId ? { ...s, ownerId } : s)),
+                );
+              });
+              router.refresh();
+            }}
             onCountChange={setMsgCounts}
           />
         </>

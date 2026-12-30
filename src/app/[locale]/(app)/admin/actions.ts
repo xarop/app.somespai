@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import {
   setSpaceStatusAdmin,
   setSpaceFeaturedAdmin,
+  setSpaceOwnerAdmin,
   updateSpaceAdmin,
   updateSpaceFullAdmin,
   uploadAdminPhoto,
@@ -35,11 +36,25 @@ async function requireAdmin(): Promise<void> {
 
   if (!user) throw new Error('Unauthorized');
 
-  const { data: profile } = await supabase.from('profiles').select('is_admin').eq('id', user.id).single();
+  const adminEmail = process.env.ADMIN_EMAIL || process.env.NEXT_PUBLIC_ADMIN_EMAIL;
+  if (adminEmail && user.email?.toLowerCase() === adminEmail.toLowerCase()) {
+    return;
+  }
 
-  if (user.email !== process.env.ADMIN_EMAIL && !profile?.is_admin) {
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('is_admin')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  if (!profile?.is_admin) {
     throw new Error('Unauthorized');
   }
+}
+
+export async function assignSpaceOwnerAction(spaceId: string, ownerId: string): Promise<void> {
+  await requireAdmin();
+  await setSpaceOwnerAdmin(spaceId, ownerId);
 }
 
 export async function setStatusAction(id: string, status: 'active' | 'paused' | 'removed') {
